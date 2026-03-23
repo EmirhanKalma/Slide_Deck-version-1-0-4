@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SlideDeck | Обзор</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"
+    />
+    <style>
+      :root {
+        --bg: #050505;
+        --surface: #111114;
+        --text: #f3f4f6;
+        --muted: #8b8d98;
+        --blue: #3b82f6;
+        --border: #27272a;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", sans-serif;
+        margin: 0;
+        padding: 40px 20px;
+      }
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .back-link {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 0.95rem;
+        display: inline-block;
+        margin-bottom: 30px;
+      }
+      .details-grid {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 50px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .details-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .swiper {
+        width: 100%;
+        aspect-ratio: 16/9;
+        background: #000;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+      }
+      .swiper-slide img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .swiper-button-next,
+      .swiper-button-prev {
+        color: white;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 30px;
+        border-radius: 50%;
+        transform: scale(0.6);
+      }
+
+      .info-panel {
+        background: rgba(255, 255, 255, 0.02);
+        padding: 40px;
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        backdrop-filter: blur(20px);
+      }
+      h1 {
+        font-size: 2.5rem;
+        margin: 0 0 15px 0;
+        letter-spacing: -1px;
+      }
+      .desc {
+        color: var(--muted);
+        line-height: 1.6;
+        margin-bottom: 30px;
+      }
+      .price-box {
+        font-size: 2.5rem;
+        font-weight: 900;
+        font-family: "JetBrains Mono";
+        margin-bottom: 30px;
+        color: var(--blue);
+      }
+      .btn {
+        width: 100%;
+        background: #fff;
+        color: #000;
+        border: none;
+        padding: 18px;
+        border-radius: 12px;
+        font-weight: bold;
+        font-size: 1.2rem;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .btn:hover {
+        background: var(--blue);
+        color: white;
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+      }
+
+      .features li {
+        margin-bottom: 12px;
+        display: flex;
+        gap: 10px;
+        color: var(--muted);
+      }
+      .features li::before {
+        content: "✓";
+        color: #10b981;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <a href="/market" class="back-link">← В Каталог</a>
+      <div class="details-grid">
+        <div class="swiper mySwiper">
+          <div class="swiper-wrapper" id="slider-wrapper"></div>
+          <div class="swiper-button-next"></div>
+          <div class="swiper-button-prev"></div>
+        </div>
+        <div class="info-panel">
+          <span
+            id="pres-subj"
+            style="
+              color: var(--blue);
+              font-family: &quot;JetBrains Mono&quot;;
+              font-size: 0.9rem;
+            "
+          ></span>
+          <h1 id="pres-title">Загрузка...</h1>
+          <div class="desc" id="pres-desc">...</div>
+          <ul class="features">
+            <li>Полный доступ к исходному файлу (.PPTX)</li>
+            <li>PDF версия для удобного просмотра</li>
+            <li>Анимации и переходы уже настроены</li>
+          </ul>
+          <div class="price-box" id="pres-price">0 ₽</div>
+          <button
+            class="btn"
+            onclick="window.location.href='/order/{{ pres_id }}'"
+          >
+            Перейти к оформлению
+          </button>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script>
+      const presId = parseInt("{{ pres_id }}", 10);
+      async function loadDetails() {
+        const res = await fetch(`/api/presentations/${presId}`);
+        const data = await res.json();
+
+        document.getElementById("pres-title").innerText = data.title;
+        document.getElementById("pres-desc").innerText = data.desc;
+        document.getElementById("pres-subj").innerText = `// ${data.subject}`;
+        document.getElementById("pres-price").innerText = data.price;
+
+        const wrapper = document.getElementById("slider-wrapper");
+        wrapper.innerHTML = data.previews
+          .map(
+            (img) =>
+              `<div class="swiper-slide"><img src="/previews/${img}"></div>`,
+          )
+          .join("");
+
+        new Swiper(".mySwiper", {
+          loop: true,
+          autoplay: { delay: 3000 },
+          effect: "fade",
+          navigation: {
+            nextEl: ".swiper-button-next",
+            prevEl: ".swiper-button-prev",
+          },
+        });
+        fetch(`/api/view/${presId}`, { method: "POST" });
+      }
+      loadDetails();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SlideDeck | Presentation Architecture</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <style>
+      :root {
+        --bg: #000000;
+        --text: #ffffff;
+        --muted: #a1a1aa;
+        --blue: #3b82f6;
+        --indigo: #4f46e5;
+        --border: rgba(255, 255, 255, 0.1);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: "Inter", sans-serif;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* --- ФОНОВЫЕ СФЕРЫ --- */
+      .glow-bg {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: -1;
+        pointer-events: none;
+      }
+      .glow-orb {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(120px);
+        opacity: 0.4;
+      }
+      .orb-1 {
+        width: 50vw;
+        height: 50vw;
+        background: var(--blue);
+        top: -20vh;
+        left: -10vw;
+      }
+      .orb-2 {
+        width: 60vw;
+        height: 60vw;
+        background: var(--indigo);
+        bottom: -20vh;
+        right: -20vw;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 40px;
+      }
+
+      /* --- НАВИГАЦИЯ & ЯЗЫКИ --- */
+      nav {
+        position: fixed;
+        top: 0;
+        width: 100%;
+        padding: 20px 0;
+        z-index: 100;
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .logo-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 900;
+        font-size: 1.2rem;
+      }
+
+      .lang-switcher {
+        display: flex;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 5px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+      }
+      .lang-btn {
+        background: transparent;
+        border: none;
+        color: var(--muted);
+        font-family: "JetBrains Mono";
+        font-size: 0.8rem;
+        padding: 5px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: 0.3s;
+      }
+      .lang-btn.active {
+        background: var(--text);
+        color: var(--bg);
+        font-weight: bold;
+      }
+
+      /* --- HERO СЕКЦИЯ --- */
+      .hero {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding-top: 120px;
+        text-align: center;
+      }
+      .hero h1 {
+        font-size: clamp(3rem, 8vw, 6rem);
+        font-weight: 900;
+        line-height: 0.9;
+        letter-spacing: -0.04em;
+        margin-bottom: 20px;
+      }
+      .text-gradient {
+        background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .hero-subtitle {
+        font-size: 1.25rem;
+        color: var(--muted);
+        max-width: 700px;
+        line-height: 1.5;
+        margin-bottom: 40px;
+      }
+
+      .btn {
+        display: inline-flex;
+        background: #fff;
+        color: #000;
+        padding: 18px 40px;
+        border-radius: 100px;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 1.1rem;
+        transition: 0.3s;
+        align-items: center;
+        gap: 10px;
+        border: none;
+        cursor: pointer;
+      }
+      .btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 10px 30px rgba(255, 255, 255, 0.2);
+      }
+
+      /* --- ВИЗУАЛИЗАЦИЯ ИНТЕРФЕЙСА (MOCKUP) --- */
+      .mockup-container {
+        margin-top: 60px;
+        width: 100%;
+        max-width: 900px;
+        aspect-ratio: 16/9;
+        background: rgba(10, 10, 12, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 20px;
+        backdrop-filter: blur(30px);
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      .mockup-header {
+        height: 40px;
+        background: rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 20px;
+        gap: 8px;
+      }
+      .mac-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+      }
+      .mac-dot.red {
+        background: #ff5f56;
+      }
+      .mac-dot.yellow {
+        background: #ffbd2e;
+      }
+      .mac-dot.green {
+        background: #27c93f;
+      }
+
+      .mockup-body {
+        flex: 1;
+        display: flex;
+        padding: 20px;
+        gap: 20px;
+      }
+      .mockup-sidebar {
+        width: 200px;
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 12px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .mockup-slide-list {
+        height: 40px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 8px;
+      }
+
+      .mockup-main {
+        flex: 1;
+        background: #000;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .anim-slide {
+        position: absolute;
+        width: 80%;
+        height: 80%;
+        background: linear-gradient(135deg, var(--indigo), var(--blue));
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transform: scale(0.8) translateY(50px);
+      }
+      .anim-slide h3 {
+        font-size: 2rem;
+        color: white;
+        margin-bottom: 10px;
+      }
+      .anim-slide .chart {
+        width: 60%;
+        height: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        margin-top: 20px;
+        overflow: hidden;
+      }
+      .anim-slide .chart-fill {
+        width: 0%;
+        height: 100%;
+        background: #fff;
+      }
+
+      /* --- ОБЩИЕ СТИЛИ СЕКЦИЙ --- */
+      section {
+        padding: 120px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .section-tag {
+        font-family: "JetBrains Mono";
+        font-size: 0.85rem;
+        color: var(--blue);
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-bottom: 20px;
+        display: block;
+        font-weight: 700;
+      }
+      h2 {
+        font-size: clamp(2.5rem, 5vw, 4rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+        margin-bottom: 30px;
+      }
+      .desc {
+        font-size: 1.15rem;
+        color: var(--muted);
+        max-width: 800px;
+        line-height: 1.6;
+      }
+
+      /* --- ГРИДЫ --- */
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 30px;
+        margin-top: 50px;
+      }
+      .glass-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(20px);
+        padding: 40px;
+        border-radius: 24px;
+        transition: 0.3s;
+      }
+      .glass-card:hover {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.3);
+      }
+      .glass-card h3 {
+        font-size: 1.5rem;
+        margin-bottom: 15px;
+      }
+      .glass-card p {
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .icon-large {
+        font-size: 3rem;
+        margin-bottom: 20px;
+        display: block;
+      }
+
+      /* --- FAQ --- */
+      .faq-item {
+        border-bottom: 1px solid var(--border);
+        padding: 25px 0;
+        cursor: pointer;
+      }
+      .faq-question {
+        font-size: 1.2rem;
+        font-weight: 700;
+        display: flex;
+        justify-content: space-between;
+      }
+      .faq-answer {
+        color: var(--muted);
+        margin-top: 15px;
+        line-height: 1.6;
+        display: none;
+      }
+
+      /* --- TIMER --- */
+      .timer-box {
+        text-align: center;
+        background: rgba(239, 68, 68, 0.05);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        padding: 60px;
+        border-radius: 24px;
+        margin-top: 50px;
+      }
+      .timer-demo {
+        font-family: "JetBrains Mono";
+        font-size: clamp(3rem, 8vw, 6rem);
+        color: transparent;
+        -webkit-text-stroke: 2px #ef4444;
+        font-weight: 900;
+        letter-spacing: -2px;
+      }
+
+      footer {
+        padding: 60px 0;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow-bg">
+      <div class="glow-orb orb-1"></div>
+      <div class="glow-orb orb-2"></div>
+    </div>
+
+    <!-- НАВИГАЦИЯ -->
+    <nav>
+      <div class="container nav-content">
+        <div class="logo-wrapper">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <rect x="3" y="8" width="18" height="12" rx="2"></rect>
+            <path d="M7 4h10"></path>
+            <path d="M5 6h14"></path>
+          </svg>
+          SlideDeck
+        </div>
+        <!-- СМЕНА ЯЗЫКА -->
+        <div class="lang-switcher">
+          <button class="lang-btn active" onclick="changeLang('ru')">RU</button>
+          <button class="lang-btn" onclick="changeLang('en')">EN</button>
+          <button class="lang-btn" onclick="changeLang('kg')">KG</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- СЕКЦИЯ 1: HERO & MOCKUP -->
+    <section class="hero">
+      <div
+        class="container"
+        style="display: flex; flex-direction: column; align-items: center"
+      >
+        <h1 data-i18n="hero_title">
+          <span class="text-gradient">ПРЕЗЕНТАЦИИ.</span><br />ДЕКОНСТРУКЦИЯ.
+        </h1>
+        <p class="hero-subtitle" data-i18n="hero_sub">
+          Архитектура смыслов. Экосистема, где дизайн и логика решены за вас.
+          Найдите предмет, получите идеальные исходники.
+        </p>
+
+        <!-- ПРАВИЛЬНЫЙ ПУТЬ В МАРКЕТ -->
+        <button onclick="window.location.href = '/market'" class="btn">
+          <span data-i18n="btn_enter">Войти в Маркет</span>
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </button>
+
+        <div class="mockup-container">
+          <div class="mockup-header">
+            <div class="mac-dot red"></div>
+            <div class="mac-dot yellow"></div>
+            <div class="mac-dot green"></div>
+            <div
+              style="
+                font-family: &quot;JetBrains Mono&quot;;
+                font-size: 0.7rem;
+                color: var(--muted);
+                margin-left: 10px;
+              "
+            >
+              SlideDeck_Engine_v2.0
+            </div>
+          </div>
+          <div class="mockup-body">
+            <div class="mockup-sidebar">
+              <div
+                class="mockup-slide-list"
+                style="background: var(--blue)"
+              ></div>
+              <div class="mockup-slide-list"></div>
+              <div class="mockup-slide-list"></div>
+            </div>
+            <div class="mockup-main">
+              <div class="anim-slide" id="mockup-slide">
+                <h3 data-i18n="mockup_text">Анализ Данных Q3</h3>
+                <div class="chart">
+                  <div class="chart-fill" id="mockup-chart"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЕКЦИЯ 2: ФИЧИ (Почему мы) -->
+    <section>
+      <div class="container gsap-fade">
+        <span class="section-tag">01 // Features</span>
+        <h2 data-i18n="feat_title">Убиваем рутину.</h2>
+        <p class="desc" data-i18n="feat_desc">
+          Создание слайдов с нуля отнимает часы. Мы разработали базу готовых
+          решений, чтобы вы занимались контентом, а не дизайном.
+        </p>
+
+        <div class="grid-3">
+          <div class="glass-card">
+            <span class="icon-large">⚡️</span>
+            <h3 data-i18n="f1_title">Мгновенный доступ</h3>
+            <p data-i18n="f1_desc">
+              Никаких подписок. Нашли нужную тему, отправили заявку, скачали
+              ZIP-архив. Всё занимает пару минут.
+            </p>
+          </div>
+          <div class="glass-card">
+            <span class="icon-large">🎨</span>
+            <h3 data-i18n="f2_title">Про-Дизайн</h3>
+            <p data-i18n="f2_desc">
+              Шрифты, иконки, сетки и цветовые палитры подобраны кураторами. Ваш
+              доклад будет выглядеть дорого.
+            </p>
+          </div>
+          <div class="glass-card">
+            <span class="icon-large">🔓</span>
+            <h3 data-i18n="f3_title">Полные Исходники</h3>
+            <p data-i18n="f3_desc">
+              Вы получаете оригинальный .PPTX файл. Можете менять текст,
+              картинки и анимации как угодно.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- НОВАЯ СЕКЦИЯ 3: СТАТИСТИКА -->
+    <section style="background: rgba(255, 255, 255, 0.02)">
+      <div class="container gsap-fade">
+        <span class="section-tag">02 // Impact</span>
+        <h2 data-i18n="stats_title">Платформа в цифрах.</h2>
+        <p class="desc" data-i18n="stats_desc">
+          Ежедневно мы помогаем десяткам учеников и специалистов сохранять их
+          время.
+        </p>
+
+        <div class="grid-3">
+          <div
+            class="glass-card"
+            style="text-align: center; border-color: rgba(59, 130, 246, 0.3)"
+          >
+            <div
+              style="
+                font-size: 3.5rem;
+                color: var(--blue);
+                font-weight: 900;
+                font-family: &quot;JetBrains Mono&quot;;
+                margin-bottom: 10px;
+              "
+            >
+              100+
+            </div>
+            <p data-i18n="stat1" style="font-weight: bold; color: var(--text)">
+              Готовых тем
+            </p>
+            <p
+              data-i18n="stat1_sub"
+              style="font-size: 0.85rem; margin-top: 5px"
+            >
+              В нашей библиотеке
+            </p>
+          </div>
+          <div
+            class="glass-card"
+            style="text-align: center; border-color: rgba(79, 70, 229, 0.3)"
+          >
+            <div
+              style="
+                font-size: 3.5rem;
+                color: var(--indigo);
+                font-weight: 900;
+                font-family: &quot;JetBrains Mono&quot;;
+                margin-bottom: 10px;
+              "
+            >
+              500+
+            </div>
+            <p data-i18n="stat2" style="font-weight: bold; color: var(--text)">
+              Скачиваний
+            </p>
+            <p
+              data-i18n="stat2_sub"
+              style="font-size: 0.85rem; margin-top: 5px"
+            >
+              За последний месяц
+            </p>
+          </div>
+          <div
+            class="glass-card"
+            style="text-align: center; border-color: rgba(16, 185, 129, 0.3)"
+          >
+            <div
+              style="
+                font-size: 3.5rem;
+                color: #10b981;
+                font-weight: 900;
+                font-family: &quot;JetBrains Mono&quot;;
+                margin-bottom: 10px;
+              "
+            >
+              24/7
+            </div>
+            <p data-i18n="stat3" style="font-weight: bold; color: var(--text)">
+              Поддержка
+            </p>
+            <p
+              data-i18n="stat3_sub"
+              style="font-size: 0.85rem; margin-top: 5px"
+            >
+              От наших кураторов
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЕКЦИЯ 4: ПРОТОКОЛ РАБОТЫ -->
+    <section>
+      <div class="container gsap-fade">
+        <span class="section-tag">03 // The Protocol</span>
+        <h2 data-i18n="prot_title">Как это работает?</h2>
+
+        <div class="grid-3">
+          <div class="glass-card" style="border-top: 3px solid var(--blue)">
+            <div
+              style="
+                font-family: &quot;JetBrains Mono&quot;;
+                color: var(--blue);
+                font-size: 2rem;
+                margin-bottom: 15px;
+              "
+            >
+              01.
+            </div>
+            <h3 data-i18n="p1_title">Индекс Поиска</h3>
+            <p data-i18n="p1_desc">
+              Откройте маркет, выберите предмет (Математика, Биология и т.д.) и
+              просмотрите слайды.
+            </p>
+          </div>
+          <div class="glass-card" style="border-top: 3px solid var(--indigo)">
+            <div
+              style="
+                font-family: &quot;JetBrains Mono&quot;;
+                color: var(--indigo);
+                font-size: 2rem;
+                margin-bottom: 15px;
+              "
+            >
+              02.
+            </div>
+            <h3 data-i18n="p2_title">Заявка & MBank</h3>
+            <p data-i18n="p2_desc">
+              Оставьте свои данные. После одобрения куратором вы увидите номер
+              для перевода средств.
+            </p>
+          </div>
+          <div class="glass-card" style="border-top: 3px solid #10b981">
+            <div
+              style="
+                font-family: &quot;JetBrains Mono&quot;;
+                color: #10b981;
+                font-size: 2rem;
+                margin-bottom: 15px;
+              "
+            >
+              03.
+            </div>
+            <h3 data-i18n="p3_title">Дистрибуция</h3>
+            <p data-i18n="p3_desc">
+              Сервер автоматически соберет для вас ZIP-архив с презентацией, PDF
+              версией и чеком.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- НОВАЯ СЕКЦИЯ 5: ОТЗЫВЫ -->
+    <section style="background: rgba(255, 255, 255, 0.01)">
+      <div class="container gsap-fade">
+        <span class="section-tag">04 // Testimonials</span>
+        <h2 data-i18n="test_title">Отзывы пользователей.</h2>
+        <p class="desc" data-i18n="test_desc">
+          Что говорят те, кто уже использует SlideDeck в своей работе и учебе.
+        </p>
+
+        <div class="grid-3">
+          <div class="glass-card">
+            <div
+              style="
+                display: flex;
+                gap: 15px;
+                align-items: center;
+                margin-bottom: 20px;
+              "
+            >
+              <img
+                src="https://ui-avatars.com/api/?name=Айдана&background=3b82f6&color=fff"
+                style="border-radius: 50%; width: 50px"
+              />
+              <div>
+                <strong style="display: block">Айдана М.</strong>
+                <span
+                  style="font-size: 0.8rem; color: var(--muted)"
+                  data-i18n="t1_role"
+                  >Студентка 4 курса</span
+                >
+              </div>
+            </div>
+            <p data-i18n="t1_desc">
+              "Купила презентацию для диплома. Дизайн просто пушка! Комиссия
+              была в восторге, защитилась на отлично."
+            </p>
+          </div>
+          <div class="glass-card">
+            <div
+              style="
+                display: flex;
+                gap: 15px;
+                align-items: center;
+                margin-bottom: 20px;
+              "
+            >
+              <img
+                src="https://ui-avatars.com/api/?name=Тимур&background=4f46e5&color=fff"
+                style="border-radius: 50%; width: 50px"
+              />
+              <div>
+                <strong style="display: block">Тимур К.</strong>
+                <span
+                  style="font-size: 0.8rem; color: var(--muted)"
+                  data-i18n="t2_role"
+                  >Менеджер проектов</span
+                >
+              </div>
+            </div>
+            <p data-i18n="t2_desc">
+              "Сэкономил часов 5 перед отчетом. Исходники легко редактируются,
+              графики выглядят очень премиально."
+            </p>
+          </div>
+          <div class="glass-card">
+            <div
+              style="
+                display: flex;
+                gap: 15px;
+                align-items: center;
+                margin-bottom: 20px;
+              "
+            >
+              <img
+                src="https://ui-avatars.com/api/?name=Асель&background=10b981&color=fff"
+                style="border-radius: 50%; width: 50px"
+              />
+              <div>
+                <strong style="display: block">Асель Т.</strong>
+                <span
+                  style="font-size: 0.8rem; color: var(--muted)"
+                  data-i18n="t3_role"
+                  >Школьный учитель</span
+                >
+              </div>
+            </div>
+            <p data-i18n="t3_desc">
+              "Использую для открытых уроков по биологии. Детям очень нравится
+              визуал, материал усваивается намного лучше."
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЕКЦИЯ 6: АУДИТОРИЯ -->
+    <section>
+      <div class="container gsap-fade">
+        <span class="section-tag">05 // Demographics</span>
+        <h2 data-i18n="aud_title">Проектируем для всех.</h2>
+        <p class="desc" data-i18n="aud_desc">
+          Наша библиотека покрывает потребности как школьной программы, так и
+          бизнес-отчетов.
+        </p>
+
+        <div
+          style="display: flex; flex-wrap: wrap; gap: 15px; margin-top: 40px"
+        >
+          <div class="glass-card" style="padding: 20px 30px">
+            <span data-i18n="a1">👨‍🎓 Ученики (Доклады и СРС)</span>
+          </div>
+          <div class="glass-card" style="padding: 20px 30px">
+            <span data-i18n="a2">👩‍🏫 Учителя (Открытые уроки)</span>
+          </div>
+          <div class="glass-card" style="padding: 20px 30px">
+            <span data-i18n="a3">💼 Студенты (Защита диплома)</span>
+          </div>
+          <div class="glass-card" style="padding: 20px 30px">
+            <span data-i18n="a4">📈 Менеджеры (Отчеты Q3)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЕКЦИЯ 7: БЕЗОПАСНОСТЬ И ТАЙМЕР -->
+    <section>
+      <div class="container gsap-fade">
+        <span class="section-tag">06 // Security</span>
+        <h2 data-i18n="sec_title">Защита интеллектуальной собственности.</h2>
+        <p class="desc" data-i18n="sec_desc">
+          Для защиты файлов от массовых сливов, мы внедрили систему временных
+          токенов. После покупки архив доступен строго ограниченное время.
+        </p>
+
+        <div class="timer-box">
+          <div class="timer-demo" id="demo-timer">23:59:59</div>
+          <p
+            style="color: var(--muted); font-size: 1.1rem"
+            data-i18n="sec_warn"
+          >
+            Ровно 24 часа на скачивание. Затем ссылка сгорает навсегда.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЕКЦИЯ 8: FAQ -->
+    <section style="background: rgba(255, 255, 255, 0.02)">
+      <div class="container gsap-fade">
+        <span class="section-tag">07 // F.A.Q.</span>
+        <h2 data-i18n="faq_title">Частые вопросы</h2>
+
+        <div style="max-width: 800px; margin-top: 40px">
+          <div class="faq-item" onclick="toggleFaq(this)">
+            <div class="faq-question">
+              <span data-i18n="q1">Я смогу редактировать текст?</span
+              ><span>+</span>
+            </div>
+            <div class="faq-answer" data-i18n="a1_ans">
+              Да. Вы скачиваете исходный файл .PPTX. Вы можете открыть его в
+              PowerPoint, Keynote или Google Slides и изменить любой текст,
+              удалить или добавить слайды.
+            </div>
+          </div>
+          <div class="faq-item" onclick="toggleFaq(this)">
+            <div class="faq-question">
+              <span data-i18n="q2">Как работает промокод?</span><span>+</span>
+            </div>
+            <div class="faq-answer" data-i18n="a2_ans">
+              Если у вас есть промокод (например от куратора), введите его на
+              странице оформления заявки. Система автоматически пересчитает цену
+              и покажет скидку.
+            </div>
+          </div>
+          <div class="faq-item" onclick="toggleFaq(this)">
+            <div class="faq-question">
+              <span data-i18n="q3">Что внутри ZIP архива?</span><span>+</span>
+            </div>
+            <div class="faq-answer" data-i18n="a3_ans">
+              Внутри находятся: 1. Ваша презентация (.pptx), 2. Копия в формате
+              PDF (для удобного просмотра на телефоне), 3. Текстовый чек об
+              оплате с датами.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЕКЦИЯ 9: CTA -->
+    <section style="text-align: center; border: none; padding: 150px 0">
+      <div class="container gsap-fade">
+        <h2 style="font-size: clamp(3rem, 6vw, 5rem)" data-i18n="cta_title">
+          Готовы начать?
+        </h2>
+        <p class="desc" style="margin: 0 auto 40px" data-i18n="cta_desc">
+          Откройте маркетплейс и найдите свою идеальную презентацию прямо
+          сейчас. Удивите класс или коллег.
+        </p>
+
+        <!-- ПРАВИЛЬНЫЙ ПУТЬ В МАРКЕТ -->
+        <button
+          onclick="window.location.href = '/market'"
+          class="btn"
+          style="padding: 25px 60px; font-size: 1.3rem"
+        >
+          <span data-i18n="btn_enter">Войти в Маркет</span>
+        </button>
+      </div>
+    </section>
+
+    <footer>
+      <div class="container">
+        <div
+          style="
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            color: var(--muted);
+            font-weight: 900;
+          "
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="3" y="8" width="18" height="12" rx="2"></rect>
+            <path d="M7 4h10"></path>
+            <path d="M5 6h14"></path>
+          </svg>
+          SlideDeck
+        </div>
+        <p
+          style="
+            color: var(--border);
+            font-family: &quot;JetBrains Mono&quot;;
+            font-size: 0.8rem;
+          "
+        >
+          © 2024 SLIDEDECK ARCHITECTURE. CODED FOR CREATORS.
+        </p>
+      </div>
+    </footer>
+
+    <!-- СКРИПТЫ: Анимации и Мультиязычность -->
+    <script>
+      gsap.registerPlugin(ScrollTrigger);
+
+      // --- МУЛЬТИЯЗЫЧНОСТЬ (Словарь обновлен!) ---
+      const translations = {
+        ru: {
+          hero_title:
+            "<span class='text-gradient'>ПРЕЗЕНТАЦИИ.</span><br>ДЕКОНСТРУКЦИЯ.",
+          hero_sub:
+            "Архитектура смыслов. Экосистема, где дизайн и логика решены за вас. Найдите предмет, получите идеальные исходники.",
+          btn_enter: "Войти в Маркет",
+          mockup_text: "Анализ Данных Q3",
+          feat_title: "Убиваем рутину.",
+          feat_desc:
+            "Создание слайдов с нуля отнимает часы. Мы разработали базу готовых решений, чтобы вы занимались контентом, а не дизайном.",
+          f1_title: "Мгновенный доступ",
+          f1_desc:
+            "Нашли нужную тему, отправили заявку, скачали ZIP-архив. Всё занимает пару минут.",
+          f2_title: "Про-Дизайн",
+          f2_desc:
+            "Шрифты, иконки, сетки и цветовые палитры подобраны кураторами. Ваш доклад будет выглядеть дорого.",
+          f3_title: "Полные Исходники",
+          f3_desc:
+            "Вы получаете оригинальный .PPTX файл. Можете менять текст, картинки и анимации как угодно.",
+
+          stats_title: "Платформа в цифрах.",
+          stats_desc:
+            "Ежедневно мы помогаем десяткам учеников и специалистов сохранять их время.",
+          stat1: "Готовых тем",
+          stat1_sub: "В нашей библиотеке",
+          stat2: "Скачиваний",
+          stat2_sub: "За последний месяц",
+          stat3: "Поддержка",
+          stat3_sub: "От наших кураторов",
+
+          prot_title: "Как это работает?",
+          p1_title: "Индекс Поиска",
+          p1_desc:
+            "Откройте маркет, выберите предмет и просмотрите слайды через встроенный PDF-плеер.",
+          p2_title: "Заявка & MBank",
+          p2_desc:
+            "Оставьте свои данные. После одобрения куратором вы увидите номер для перевода средств.",
+          p3_title: "Дистрибуция",
+          p3_desc:
+            "Сервер автоматически соберет для вас ZIP-архив с презентацией, PDF версией и электронным чеком.",
+
+          test_title: "Отзывы пользователей.",
+          test_desc:
+            "Что говорят те, кто уже использует SlideDeck в своей работе и учебе.",
+          t1_role: "Студентка 4 курса",
+          t1_desc:
+            '"Купила презентацию для диплома. Дизайн просто пушка! Комиссия была в восторге, защитилась на отлично."',
+          t2_role: "Менеджер проектов",
+          t2_desc:
+            '"Сэкономил часов 5 перед отчетом. Исходники легко редактируются, графики выглядят очень премиально."',
+          t3_role: "Школьный учитель",
+          t3_desc:
+            '"Использую для открытых уроков по биологии. Детям очень нравится визуал, материал усваивается намного лучше."',
+
+          aud_title: "Проектируем для всех.",
+          aud_desc:
+            "Наша библиотека покрывает потребности как школьной программы, так и бизнес-отчетов.",
+          a1: "👨‍🎓 Ученики (Доклады и СРС)",
+          a2: "👩‍🏫 Учителя (Открытые уроки)",
+          a3: "💼 Студенты (Защита диплома)",
+          a4: "📈 Менеджеры (Отчеты Q3)",
+          sec_title: "Защита интеллектуальной собственности.",
+          sec_desc:
+            "Для защиты файлов от массовых сливов, мы внедрили систему временных токенов. После покупки архив доступен строго ограниченное время.",
+          sec_warn:
+            "Ровно 24 часа на скачивание. Затем ссылка сгорает навсегда.",
+          faq_title: "Частые вопросы",
+          q1: "Я смогу редактировать текст?",
+          a1_ans:
+            "Да. Вы скачиваете исходный файл .PPTX. Вы можете открыть его в PowerPoint и изменить любой текст.",
+          q2: "Как работает промокод?",
+          a2_ans:
+            "Введите его на странице оформления заявки. Система автоматически пересчитает цену и покажет скидку.",
+          q3: "Что внутри ZIP архива?",
+          a3_ans:
+            "1. Ваша презентация (.pptx), 2. Копия в формате PDF, 3. Текстовый чек об оплате с датами.",
+          cta_title: "Готовы начать?",
+          cta_desc:
+            "Откройте маркетплейс и найдите свою идеальную презентацию прямо сейчас. Удивите класс или коллег.",
+        },
+        en: {
+          hero_title:
+            "<span class='text-gradient'>PRESENTATIONS.</span><br>DECONSTRUCTED.",
+          hero_sub:
+            "Architecture of meaning. An ecosystem where design and logic are solved for you. Find a subject, get perfect source files.",
+          btn_enter: "Enter Market",
+          mockup_text: "Q3 Data Analysis",
+          feat_title: "Killing the routine.",
+          feat_desc:
+            "Creating slides from scratch takes hours. We developed a base of ready-made solutions so you focus on content, not design.",
+          f1_title: "Instant Access",
+          f1_desc:
+            "Find a topic, send a request, download the ZIP. Everything takes a couple of minutes.",
+          f2_title: "Pro-Design",
+          f2_desc:
+            "Fonts, icons, and palettes are curated. Your report will look premium.",
+          f3_title: "Full Source Files",
+          f3_desc:
+            "You get the original .PPTX file. Edit text, images, and animations however you want.",
+
+          stats_title: "Platform Impact.",
+          stats_desc:
+            "Every day we help dozens of students and professionals save their time.",
+          stat1: "Ready Templates",
+          stat1_sub: "In our library",
+          stat2: "Downloads",
+          stat2_sub: "In the last month",
+          stat3: "Support",
+          stat3_sub: "From our curators",
+
+          prot_title: "How it works?",
+          p1_title: "Search Index",
+          p1_desc:
+            "Open the market, choose a subject and preview slides via the built-in PDF player.",
+          p2_title: "Request & Payment",
+          p2_desc:
+            "Leave your details. After curator approval, you will see the payment number.",
+          p3_title: "Distribution",
+          p3_desc:
+            "The server automatically packs a ZIP archive with the presentation, PDF version, and receipt.",
+
+          test_title: "User Testimonials.",
+          test_desc:
+            "What people say about using SlideDeck for work and studies.",
+          t1_role: "University Student",
+          t1_desc:
+            '"Bought a template for my thesis. The design is fire! The committee loved it."',
+          t2_role: "Project Manager",
+          t2_desc:
+            '"Saved about 5 hours before my report. Source files are easy to edit, charts look premium."',
+          t3_role: "School Teacher",
+          t3_desc:
+            '"I use it for open biology lessons. Kids love the visuals, material is absorbed much better."',
+
+          aud_title: "Designed for everyone.",
+          aud_desc:
+            "Our library covers the needs of both school curriculums and business reports.",
+          a1: "👨‍🎓 Pupils (Reports)",
+          a2: "👩‍🏫 Teachers (Open lessons)",
+          a3: "💼 Students (Thesis defense)",
+          a4: "📈 Managers (Q3 Reports)",
+          sec_title: "Intellectual Property Protection.",
+          sec_desc:
+            "To protect files from mass leaks, we implemented temporary tokens. Archives are available for a limited time.",
+          sec_warn:
+            "Exactly 24 hours to download. Then the link burns forever.",
+          faq_title: "F.A.Q.",
+          q1: "Can I edit the text?",
+          a1_ans:
+            "Yes. You download the .PPTX. You can open it in PowerPoint and change any text.",
+          q2: "How do promo codes work?",
+          a2_ans:
+            "Enter it on the checkout page. The system will calculate the price and show the discount.",
+          q3: "What's inside the ZIP?",
+          a3_ans:
+            "1. Your presentation (.pptx), 2. PDF copy, 3. Text receipt with dates.",
+          cta_title: "Ready to start?",
+          cta_desc:
+            "Open the marketplace and find your perfect presentation right now.",
+        },
+        kg: {
+          hero_title:
+            "<span class='text-gradient'>ПРЕЗЕНТАЦИЯЛАР.</span><br>ЖАҢЫ ДЕҢГЭЭЛ.",
+          hero_sub:
+            "Маанилердин архитектурасы. Дизайн жана логика сиз үчүн чечилген экосистема. Предметти тандап, даяр файлдарды алыңыз.",
+          btn_enter: "Маркетке кирүү",
+          mockup_text: "Q3 Маалымат анализи",
+          feat_title: "Убакытты үнөмдө.",
+          feat_desc:
+            "Слайддарды нөлдөн баштоо көп убакытты алат. Сиз контент менен иштөөңүз үчүн биз даяр чечимдерди иштеп чыктык.",
+          f1_title: "Тез жеткиликтүүлүк",
+          f1_desc:
+            "Теманы тандап, сурам жөнөтүп, ZIP-архивди жүктөп алыңыз. Баары тез эле болот.",
+          f2_title: "Кесипкөй Дизайн",
+          f2_desc:
+            "Ариптер, сүрөтчөлөр жана түстөр атайын тандалган. Ишиңиз жогорку деңгээлде көрүнөт.",
+          f3_title: "Толук Файлдар",
+          f3_desc:
+            "Сиз оригиналдуу .PPTX файлын аласыз. Текстти жана сүрөттөрдү өзүңүз өзгөртө аласыз.",
+
+          stats_title: "Платформа сандарда.",
+          stats_desc:
+            "Күн сайын ондогон студенттерге жана адистерге убактысын үнөмдөөгө жардам беребиз.",
+          stat1: "Даяр темалар",
+          stat1_sub: "Биздин китепканада",
+          stat2: "Жүктөлүп алынды",
+          stat2_sub: "Акыркы айдын ичинде",
+          stat3: "Колдоо",
+          stat3_sub: "Биздин кураторлордон",
+
+          prot_title: "Бул кантип иштейт?",
+          p1_title: "Издөө",
+          p1_desc:
+            "Маркетти ачып, предметти тандап, слайддарды PDF-плеер аркылуу көрүңүз.",
+          p2_title: "Сурам & MBank",
+          p2_desc:
+            "Маалымат калтырыңыз. Куратор уруксат бергенден кийин төлөм номери чыгат.",
+          p3_title: "Жеткирүү",
+          p3_desc:
+            "Сервер автоматтык түрдө презентация, PDF жана чек менен ZIP-архив түзүп берет.",
+
+          test_title: "Колдонуучулардын пикирлери.",
+          test_desc:
+            "SlideDeck платформасын окууда жана жумушта колдонгондордун ойлору.",
+          t1_role: "4-курстун студенти",
+          t1_desc:
+            '"Дипломдук иш үчүн презентация сатып алдым. Дизайн сонун экен! Комиссияга аябай жакты."',
+          t2_role: "Долбоор менеджери",
+          t2_desc:
+            '"Отчеттун алдында 5 саатымды үнөмдөдүм. Графиктер абдан премиум көрүнөт."',
+          t3_role: "Мектеп мугалими",
+          t3_desc:
+            '"Биология боюнча ачык сабактарда колдоном. Окуучуларга визуал аябай жагат."',
+
+          aud_title: "Баары үчүн жасалган.",
+          aud_desc:
+            "Биздин китепкана мектеп программасын да, бизнес отчетторду да камтыйт.",
+          a1: "👨‍🎓 Окуучулар (Докладдар)",
+          a2: "👩‍🏫 Мугалимдер (Ачык сабактар)",
+          a3: "💼 Студенттер (Диплом коргоо)",
+          a4: "📈 Менеджерлер (Отчеттор)",
+          sec_title: "Автордук укукту коргоо.",
+          sec_desc:
+            "Файлдарды тарап кетүүдөн сактоо үчүн убактылуу токен системасын киргиздик.",
+          sec_warn: "Жүктөп алууга 24 саат берилет. Андан кийин шилтеме өчөт.",
+          faq_title: "Көп берилүүчү суроолор",
+          q1: "Текстти өзгөртө аламбы?",
+          a1_ans:
+            "Ооба. Сиз .PPTX файлын аласыз жана PowerPoint аркылуу каалаган текстти өзгөртө аласыз.",
+          q2: "Промокод кантип иштейт?",
+          a2_ans:
+            "Аны буйрутма бетинде жазыңыз. Система бааны автоматтык түрдө эсептеп, арзандатууну көрсөтөт.",
+          q3: "ZIP архивде эмне бар?",
+          a3_ans:
+            "1. Сиздин презентация (.pptx), 2. PDF көчүрмөсү, 3. Төлөм чеги.",
+          cta_title: "Баштоого даярсызбы?",
+          cta_desc:
+            "Маркетплейсти ачып, идеалдуу презентацияңызды азыр табыңыз.",
+        },
+      };
+
+      function changeLang(lang) {
+        document
+          .querySelectorAll(".lang-btn")
+          .forEach((btn) => btn.classList.remove("active"));
+        event.target.classList.add("active");
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (translations[lang][key]) el.innerHTML = translations[lang][key];
+        });
+      }
+
+      // --- АНИМАЦИИ GSAP ---
+      const mockupTl = gsap.timeline({ repeat: -1, repeatDelay: 2 });
+      mockupTl
+        .to("#mockup-slide", {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 1,
+          ease: "back.out(1.5)",
+        })
+        .to("#mockup-chart", {
+          width: "100%",
+          duration: 1.5,
+          ease: "power2.out",
+        })
+        .to("#mockup-slide", {
+          opacity: 0,
+          y: -50,
+          scale: 0.9,
+          duration: 0.8,
+          delay: 2,
+        });
+
+      gsap.to(".orb-1", {
+        x: 100,
+        y: 50,
+        duration: 8,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
+      gsap.to(".orb-2", {
+        x: -100,
+        y: -50,
+        duration: 10,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
+
+      // ФИКС: Используем fromTo для железной надежности появления элементов!
+      gsap.utils.toArray(".gsap-fade").forEach((element) => {
+        gsap.fromTo(
+          element,
+          { opacity: 0, y: 40 },
+          {
+            scrollTrigger: { trigger: element, start: "top 85%" },
+            opacity: 1,
+            y: 0,
+            duration: 1,
+            ease: "power3.out",
+          },
+        );
+      });
+
+      // ФИКС: Используем fromTo для каскадных сеток (Stagger)
+      gsap.utils.toArray(".grid-3").forEach((grid) => {
+        gsap.fromTo(
+          grid.children,
+          { opacity: 0, y: 60 },
+          {
+            scrollTrigger: { trigger: grid, start: "top 80%" },
+            opacity: 1,
+            y: 0,
+            duration: 0.8,
+            stagger: 0.2,
+            ease: "back.out(1.2)",
+          },
+        );
+      });
+
+      // --- ЛОГИКА FAQ И ТАЙМЕРА ---
+      function toggleFaq(el) {
+        const answer = el.querySelector(".faq-answer");
+        const sign = el.querySelector(".faq-question span:last-child");
+        if (answer.style.display === "block") {
+          answer.style.display = "none";
+          sign.innerText = "+";
+        } else {
+          answer.style.display = "block";
+          sign.innerText = "-";
+        }
+      }
+
+      let hours = 23,
+        minutes = 59,
+        seconds = 59;
+      setInterval(() => {
+        seconds--;
+        if (seconds < 0) {
+          seconds = 59;
+          minutes--;
+        }
+        if (minutes < 0) {
+          minutes = 59;
+          hours--;
+        }
+        document.getElementById("demo-timer").innerText =
+          `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      }, 1000);
+    </script>
+  </body>
+</html>

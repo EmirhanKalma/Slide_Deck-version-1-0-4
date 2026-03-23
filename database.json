@@ -1,0 +1,30 @@
+[
+    {
+        "id": 1774268453,
+        "title": "Саваны",
+        "desc": "Привет",
+        "subject": "Математика",
+        "quality": "Medium",
+        "price": "20 сом",
+        "views": 6,
+        "previews": [
+            "preview_1774268453_0.png"
+        ],
+        "pptx": "1774268453.pptx"
+    },
+    {
+        "id": 1774268957,
+        "title": "ТЕСТ",
+        "desc": "САМАЯ ЛУЧШАЯ",
+        "subject": "Биология",
+        "quality": "Auto-Generated AI",
+        "price": "2000 сом",
+        "views": 1,
+        "previews": [
+            "preview_1774268957_0.png",
+            "preview_1774268957_1.png",
+            "preview_1774268957_2.png"
+        ],
+        "pptx": "1774268957.pptx"
+    }
+]

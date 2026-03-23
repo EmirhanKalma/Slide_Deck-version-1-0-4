@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SlideDeck | Web Admin</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #050505;
+        --surface: #111114;
+        --text: #f3f4f6;
+        --muted: #8b8d98;
+        --blue: #3b82f6;
+        --border: #27272a;
+        --danger: #ef4444;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", sans-serif;
+        margin: 0;
+        padding: 40px;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+      }
+      @media (max-width: 900px) {
+        .container {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .box {
+        background: var(--surface);
+        padding: 30px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        margin-bottom: 30px;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        font-family: "Inter";
+        box-sizing: border-box;
+      }
+      label {
+        font-family: "JetBrains Mono";
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-bottom: 5px;
+        display: block;
+      }
+      .btn {
+        width: 100%;
+        background: var(--blue);
+        color: white;
+        border: none;
+        padding: 12px;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .btn:hover {
+        background: #2563eb;
+      }
+      .btn-danger {
+        background: rgba(239, 68, 68, 0.1);
+        color: var(--danger);
+        border: 1px solid var(--danger);
+        padding: 8px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .list-item {
+        background: var(--bg);
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <a
+      href="/"
+      style="
+        color: var(--muted);
+        text-decoration: none;
+        display: block;
+        margin-bottom: 20px;
+        max-width: 1200px;
+        margin: 0 auto 30px;
+      "
+      >← Вернуться в Маркет</a
+    >
+
+    <div class="container">
+      <!-- ЛЕВАЯ КОЛОНКА: ЗАГРУЗКА -->
+      <div>
+        <div class="box">
+          <h2 style="margin-bottom: 20px; color: var(--blue)">
+            Загрузка презентации
+          </h2>
+          <form id="uploadForm">
+            <label>1. Загрузите PDF (Для слайдера превью)</label>
+            <input type="file" id="pdf_file" accept=".pdf" required />
+
+            <label>2. Загрузите PPTX исходник</label>
+            <input type="file" id="pptx_file" accept=".pptx, .ppt" required />
+
+            <input
+              type="text"
+              id="title"
+              placeholder="Название темы"
+              required
+            />
+            <textarea id="desc" placeholder="Описание" rows="3"></textarea>
+
+            <div
+              style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px"
+            >
+              <div>
+                <label>Предмет</label>
+                <select id="subject">
+                  <option>Математика</option>
+                  <option>Биология</option>
+                  <option>Физика</option>
+                  <option>Кыргызский язык</option>
+                  <option>Кыргызская литература</option>
+                  <option>ЧИО</option>
+                </select>
+              </div>
+              <div>
+                <label>Качество</label>
+                <select id="quality">
+                  <option>Basic</option>
+                  <option>Medium</option>
+                  <option>Pro+</option>
+                  <option>Pro max</option>
+                </select>
+              </div>
+            </div>
+            <input
+              type="text"
+              id="price"
+              placeholder="Цена (только цифры, напр. 500)"
+              required
+            />
+            <button type="submit" class="btn" id="submit-btn">
+              Задеплоить в Маркет
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА: КАТАЛОГ И ПРОМОКОДЫ -->
+      <div>
+        <!-- ПРОМОКОДЫ -->
+        <div class="box">
+          <h2 style="margin-bottom: 20px; color: #10b981">Умные Промокоды</h2>
+          <div style="display: flex; gap: 10px; margin-bottom: 15px">
+            <input
+              type="text"
+              id="new-promo-code"
+              placeholder="Код (напр. SALE50)"
+              style="margin: 0; flex: 2"
+            />
+            <input
+              type="number"
+              id="new-promo-percent"
+              placeholder="Скидка %"
+              style="margin: 0; flex: 1"
+            />
+          </div>
+          <select id="new-promo-target" style="margin-bottom: 15px">
+            <option value="all">Действует на ВСЕ презентации</option>
+            <!-- Опции загрузятся скриптом -->
+          </select>
+          <button class="btn" onclick="addPromo()">Создать промокод</button>
+
+          <div id="promo-list" style="margin-top: 20px"></div>
+        </div>
+
+        <!-- УПРАВЛЕНИЕ КАТАЛОГОМ -->
+        <div class="box">
+          <h2 style="margin-bottom: 20px">Каталог Маркета</h2>
+          <div id="catalog-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // 1. ЗАГРУЗКА
+      document.getElementById("uploadForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("submit-btn");
+        btn.innerText = "Нарезка PDF на картинки... Ждите.";
+
+        let formData = new FormData();
+        formData.append(
+          "pdf_file",
+          document.getElementById("pdf_file").files[0],
+        );
+        formData.append(
+          "pptx_file",
+          document.getElementById("pptx_file").files[0],
+        );
+        formData.append("title", document.getElementById("title").value);
+        formData.append("desc", document.getElementById("desc").value);
+        formData.append("subject", document.getElementById("subject").value);
+        formData.append("quality", document.getElementById("quality").value);
+
+        let priceText = document.getElementById("price").value;
+        let priceNum = priceText.replace(/\D/g, "");
+        formData.append("price", priceNum + " сом");
+
+        await fetch("/api/upload", { method: "POST", body: formData });
+        alert("Презентация успешно опубликована!");
+        window.location.reload();
+      };
+
+      // 2. КАТАЛОГ И УДАЛЕНИЕ
+      async function loadCatalog() {
+        const res = await fetch("/api/presentations");
+        const data = await res.json();
+
+        const list = document.getElementById("catalog-list");
+        const targetSelect = document.getElementById("new-promo-target");
+
+        list.innerHTML = "";
+        targetSelect.innerHTML =
+          '<option value="all">Действует на ВСЕ презентации</option>';
+
+        data.reverse().forEach((item) => {
+          // Заполняем список
+          list.innerHTML += `
+                    <div class="list-item">
+                        <div>
+                            <strong style="display:block;">${item.title}</strong>
+                            <span style="font-size:0.8rem; color:var(--muted);">${item.subject} | ${item.price}</span>
+                        </div>
+                        <button class="btn-danger" onclick="deletePres(${item.id})">Удалить</button>
+                    </div>
+                `;
+          // Заполняем выборку для промокодов
+          targetSelect.innerHTML += `<option value="${item.id}">Только на: ${item.title}</option>`;
+        });
+      }
+
+      async function deletePres(id) {
+        if (!confirm("Удалить навсегда? Это действие нельзя отменить.")) return;
+        await fetch(`/api/presentations/${id}`, { method: "DELETE" });
+        loadCatalog(); // Обновляем списки
+      }
+
+      // 3. ПРОМОКОДЫ
+      async function loadPromos() {
+        const res = await fetch("/api/promos");
+        const data = await res.json();
+        const list = document.getElementById("promo-list");
+        list.innerHTML = "";
+
+        data.forEach((item) => {
+          const targetText =
+            item.target_id === "all"
+              ? "На всё"
+              : `Только ID: ${item.target_id}`;
+          list.innerHTML += `
+                    <div class="list-item">
+                        <div>
+                            <strong>${item.code}</strong> <span style="color:#10b981;">-${item.percent}%</span><br>
+                            <span style="font-size: 0.75rem; color: var(--muted);">${targetText}</span>
+                        </div>
+                        <button class="btn-danger" onclick="deletePromo('${item.code}')">✖</button>
+                    </div>
+                `;
+        });
+      }
+
+      async function addPromo() {
+        const code = document.getElementById("new-promo-code").value;
+        const percent = document.getElementById("new-promo-percent").value;
+        const target_id = document.getElementById("new-promo-target").value;
+
+        if (!code || !percent) return alert("Введите код и процент!");
+
+        await fetch("/api/promos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, percent, target_id }),
+        });
+        document.getElementById("new-promo-code").value = "";
+        document.getElementById("new-promo-percent").value = "";
+        loadPromos();
+      }
+
+      async function deletePromo(code) {
+        await fetch(`/api/promos/${code}`, { method: "DELETE" });
+        loadPromos();
+      }
+
+      // Запуск
+      loadCatalog();
+      loadPromos();
+    </script>
+  </body>
+</html>
+  
